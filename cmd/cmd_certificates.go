@@ -11,6 +11,7 @@ func createCertificates() *cli.Command {
 		Commands: []*cli.Command{
 			createRevoke(),
 			createListCertificates(),
+			createCertificatesARI(),
 		},
 	}
 }

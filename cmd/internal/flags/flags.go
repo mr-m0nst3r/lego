@@ -199,6 +199,26 @@ func CreateListFlags() []cli.Flag {
 	}
 }
 
+func CreateCertificatesARIFlags() []cli.Flag {
+	flags := []cli.Flag{
+		&cli.StringFlag{
+			Category: categoryARI,
+			Name:     FlgCertFile,
+			Required: true,
+			Sources:  cli.EnvVars(toEnvName(FlgCertFile)),
+			Usage:    "Path to the certificate (PEM) to query for renewal information.",
+		},
+		&cli.BoolFlag{
+			Name:  FlgFormatJSON,
+			Usage: "Format the output as JSON.",
+		},
+	}
+
+	flags = append(flags, createACMEClientFlags()...)
+
+	return flags
+}
+
 func CreateArchivesListFlags() []cli.Flag {
 	return []cli.Flag{
 		createConfigFlag(),

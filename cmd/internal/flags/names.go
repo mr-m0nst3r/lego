@@ -16,6 +16,7 @@ const (
 	categoryACMEClient            = "Flags related to the ACME client:"
 	categoryAdvanced              = "Flags related to advanced options:"
 	categoryRenew                 = "Flags related to certificate renewal:"
+	categoryARI                   = "Flags related to ACME Renewal Information (ARI):"
 	categoryLogs                  = "Flags related to logs:"
 	categoryConfiguration         = "Flags related to the configuration file:"
 )
@@ -174,6 +175,11 @@ const (
 // Flag names related to the list commands.
 const (
 	FlgFormatJSON = "json"
+)
+
+// Flag names related to the ARI command.
+const (
+	FlgCertFile = "cert"
 )
 
 // Flag names related to the migrate command.
