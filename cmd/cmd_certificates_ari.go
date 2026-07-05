@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/go-acme/lego/v5/acme"
-	"github.com/go-acme/lego/v5/cmd/internal"
 	"github.com/go-acme/lego/v5/cmd/internal/ari"
 	"github.com/go-acme/lego/v5/cmd/internal/flags"
 	"github.com/go-acme/lego/v5/lego"
@@ -88,7 +87,7 @@ func queryCertificateARI(ctx context.Context, cmd *cli.Command) error {
 		UserAgent:  getUserAgentFromFlag(cmd),
 	})
 	if err != nil {
-		return err
+		return ari.FormatError(err)
 	}
 
 	log.Debug("Renewal information received.",
@@ -134,8 +133,6 @@ func newDirectoryHTTPClient(cmd *cli.Command) (*http.Client, error) {
 			config.HTTPClient.Transport = tr
 		}
 	}
-
-	config.HTTPClient = internal.NewRetryableClient(config.HTTPClient)
 
 	return config.HTTPClient, nil
 }
