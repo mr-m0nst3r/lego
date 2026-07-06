@@ -82,12 +82,28 @@ func queryCertificateARI(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("set up HTTP client: %w", err)
 	}
 
-	result, err := ari.Query(ctx, server, certPEM, ari.QueryOptions{
+	queryOpts := ari.QueryOptions{
 		HTTPClient: client,
 		UserAgent:  getUserAgentFromFlag(cmd),
-	})
+	}
+
+	prepared, err := ari.Resolve(ctx, server, certPEM, queryOpts)
 	if err != nil {
-		return ari.FormatError(err)
+		return ari.FormatError(err, "")
+	}
+
+	log.Info("Renewal information request URL.",
+		log.CertNameAttr(prepared.Certificate.Name),
+		slog.String("url", prepared.RenewalInfoURL),
+	)
+
+	if cmd.Bool(flags.FlgPrintURL) {
+		return writeCertificateARIURL(cmd, prepared)
+	}
+
+	result, err := ari.FetchRenewalInfo(ctx, prepared, queryOpts)
+	if err != nil {
+		return ari.FormatError(err, prepared.RenewalInfoURL)
 	}
 
 	log.Debug("Renewal information received.",
@@ -189,6 +205,20 @@ func writeCertificateARIJSON(result *ari.Result) error {
 	payload := toARIQueryResult(result)
 
 	return json.NewEncoder(os.Stdout).Encode(payload)
+}
+
+func writeCertificateARIURL(cmd *cli.Command, result *ari.Result) error {
+	if cmd.Bool(flags.FlgFormatJSON) {
+		return json.NewEncoder(os.Stdout).Encode(map[string]string{
+			"directoryURL":   result.DirectoryURL,
+			"renewalInfoURL": result.RenewalInfoURL,
+			"certID":         result.CertID,
+		})
+	}
+
+	fmt.Println(result.RenewalInfoURL)
+
+	return nil
 }
 
 func toARIQueryResult(result *ari.Result) ariQueryResult {

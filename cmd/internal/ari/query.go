@@ -42,8 +42,8 @@ type QueryOptions struct {
 	UserAgent  string
 }
 
-// Query loads the ACME directory, resolves the renewalInfo endpoint, and queries ARI for the given certificate.
-func Query(ctx context.Context, directoryURL string, certPEM []byte, opts QueryOptions) (*Result, error) {
+// Resolve loads the ACME directory and builds the renewal info request URL for a certificate.
+func Resolve(ctx context.Context, directoryURL string, certPEM []byte, opts QueryOptions) (*Result, error) {
 	cert, err := certcrypto.ParsePEMCertificate(certPEM)
 	if err != nil {
 		return nil, fmt.Errorf("parse certificate: %w", err)
@@ -74,18 +74,53 @@ func Query(ctx context.Context, directoryURL string, certPEM []byte, opts QueryO
 		return nil, ErrNoRenewalInfo
 	}
 
-	info, err := core.Certificates.GetRenewalInfo(ctx, certID)
-	if err != nil {
-		return nil, fmt.Errorf("get renewal info: %w", err)
-	}
-
 	return &Result{
 		DirectoryURL:   directoryURL,
 		RenewalInfoURL: dir.RenewalInfo + "/" + certID,
 		CertID:         certID,
 		Certificate:    summarizeCertificate(cert),
-		RenewalInfo:    info,
 	}, nil
+}
+
+// FetchRenewalInfo queries the renewalInfo endpoint for a resolved ARI request.
+func FetchRenewalInfo(ctx context.Context, result *Result, opts QueryOptions) (*Result, error) {
+	if result == nil {
+		return nil, errors.New("result is nil")
+	}
+
+	client := opts.HTTPClient
+	if client == nil {
+		client = http.DefaultClient
+	}
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return nil, fmt.Errorf("generate key: %w", err)
+	}
+
+	core, err := api.New(client, opts.UserAgent, result.DirectoryURL, "", key)
+	if err != nil {
+		return nil, fmt.Errorf("fetch directory: %w", err)
+	}
+
+	info, err := core.Certificates.GetRenewalInfo(ctx, result.CertID)
+	if err != nil {
+		return result, fmt.Errorf("get renewal info: %w", err)
+	}
+
+	result.RenewalInfo = info
+
+	return result, nil
+}
+
+// Query loads the ACME directory, resolves the renewalInfo endpoint, and queries ARI for the given certificate.
+func Query(ctx context.Context, directoryURL string, certPEM []byte, opts QueryOptions) (*Result, error) {
+	result, err := Resolve(ctx, directoryURL, certPEM, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	return FetchRenewalInfo(ctx, result, opts)
 }
 
 func summarizeCertificate(cert *x509.Certificate) CertificateSummary {

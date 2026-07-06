@@ -27,6 +27,23 @@ yNQwCgYIKoZIzj0EAwIDRwAwRAIge09+S5TZAlw5tgtiVvuERV6cT4mfutXIlwTb
 	testLeafCertID = "aYhba4dGQEHhs3uEe6CuLN4ByNQ.AIdlQyE"
 )
 
+func TestResolve_success(t *testing.T) {
+	t.Parallel()
+
+	server := tester.MockACMEServer().BuildHTTPS(t)
+
+	result, err := Resolve(t.Context(), server.URL+"/dir", []byte(testLeafPEM), QueryOptions{
+		HTTPClient: server.Client(),
+		UserAgent:  "test",
+	})
+	require.NoError(t, err)
+	require.NotNil(t, result)
+
+	assert.Equal(t, server.URL+"/renewalInfo/"+testLeafCertID, result.RenewalInfoURL)
+	assert.Equal(t, testLeafCertID, result.CertID)
+	assert.Nil(t, result.RenewalInfo)
+}
+
 func TestQuery_success(t *testing.T) {
 	t.Parallel()
 
@@ -99,7 +116,8 @@ func TestQuery_renewalInfoError(t *testing.T) {
 		HTTPClient: server.Client(),
 	})
 	require.Error(t, err)
-	assert.Nil(t, result)
+	require.NotNil(t, result)
+	assert.NotEmpty(t, result.RenewalInfoURL)
 	assert.Contains(t, err.Error(), "get renewal info")
 }
 

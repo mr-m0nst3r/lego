@@ -179,7 +179,8 @@ const (
 
 // Flag names related to the ARI command.
 const (
-	FlgCertFile = "cert"
+	FlgCertFile  = "cert"
+	FlgPrintURL  = "print-url"
 )
 
 // Flag names related to the migrate command.

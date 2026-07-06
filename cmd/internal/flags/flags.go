@@ -212,6 +212,12 @@ func CreateCertificatesARIFlags() []cli.Flag {
 			Name:  FlgFormatJSON,
 			Usage: "Format the output as JSON.",
 		},
+		&cli.BoolFlag{
+			Category: categoryARI,
+			Name:     FlgPrintURL,
+			Sources:  cli.EnvVars(toEnvName(FlgPrintURL)),
+			Usage:    "Print the renewal info request URL and exit without querying the server.",
+		},
 	}
 
 	flags = append(flags, createACMEClientFlags()...)
