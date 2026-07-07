@@ -180,6 +180,7 @@ const (
 // Flag names related to the ARI command.
 const (
 	FlgCertFile     = "cert"
+	FlgPrintCertID  = "print-cert-id"
 	FlgPrintURL     = "print-url"
 	FlgRenewalInfo  = "renewal-info"
 )

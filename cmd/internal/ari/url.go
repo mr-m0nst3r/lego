@@ -10,9 +10,8 @@ import (
 	"github.com/go-acme/lego/v5/certcrypto"
 )
 
-// BuildURLLocally constructs the renewal info request URL from a certificate without network access.
-// The renewalInfoBase URL is taken from renewalInfoBase when set, otherwise inferred from directoryURL.
-func BuildURLLocally(certData []byte, directoryURL, renewalInfoBase string) (*Result, error) {
+// BuildCertIDLocally computes the RFC 9773 CertID from a certificate without network access.
+func BuildCertIDLocally(certData []byte) (*Result, error) {
 	cert, err := ParseCertificate(certData)
 	if err != nil {
 		return nil, fmt.Errorf("parse certificate: %w", err)
@@ -23,17 +22,29 @@ func BuildURLLocally(certData []byte, directoryURL, renewalInfoBase string) (*Re
 		return nil, fmt.Errorf("make cert ID: %w", err)
 	}
 
+	return &Result{
+		CertID:      certID,
+		Certificate: summarizeCertificate(cert),
+	}, nil
+}
+
+// BuildURLLocally constructs the renewal info request URL from a certificate without network access.
+// The renewalInfoBase URL is taken from renewalInfoBase when set, otherwise inferred from directoryURL.
+func BuildURLLocally(certData []byte, directoryURL, renewalInfoBase string) (*Result, error) {
+	result, err := BuildCertIDLocally(certData)
+	if err != nil {
+		return nil, err
+	}
+
 	base, err := renewalInfoBaseURL(directoryURL, renewalInfoBase)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Result{
-		DirectoryURL:   directoryURL,
-		RenewalInfoURL: strings.TrimSuffix(base, "/") + "/" + certID,
-		CertID:         certID,
-		Certificate:    summarizeCertificate(cert),
-	}, nil
+	result.DirectoryURL = directoryURL
+	result.RenewalInfoURL = strings.TrimSuffix(base, "/") + "/" + result.CertID
+
+	return result, nil
 }
 
 // ParseCertificate parses a certificate from PEM or DER encoding.

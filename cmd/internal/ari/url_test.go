@@ -46,6 +46,18 @@ func TestGuessRenewalInfoBase(t *testing.T) {
 	}
 }
 
+func TestBuildCertIDLocally(t *testing.T) {
+	t.Parallel()
+
+	result, err := BuildCertIDLocally([]byte(testLeafPEM))
+	require.NoError(t, err)
+	require.NotNil(t, result)
+
+	assert.Equal(t, testLeafCertID, result.CertID)
+	assert.Equal(t, "example.com", result.Certificate.Name)
+	assert.Empty(t, result.RenewalInfoURL)
+}
+
 func TestBuildURLLocally(t *testing.T) {
 	t.Parallel()
 

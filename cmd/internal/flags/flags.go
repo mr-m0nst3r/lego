@@ -214,6 +214,12 @@ func CreateCertificatesARIFlags() []cli.Flag {
 		},
 		&cli.BoolFlag{
 			Category: categoryARI,
+			Name:     FlgPrintCertID,
+			Sources:  cli.EnvVars(toEnvName(FlgPrintCertID)),
+			Usage:    "Compute and print the RFC 9773 CertID (AKI.Serial) locally without network access.",
+		},
+		&cli.BoolFlag{
+			Category: categoryARI,
 			Name:     FlgPrintURL,
 			Sources:  cli.EnvVars(toEnvName(FlgPrintURL)),
 			Usage:    "Compute and print the renewal info request URL locally without network access.",

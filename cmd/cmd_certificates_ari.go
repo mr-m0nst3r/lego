@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -35,6 +36,17 @@ type ariRenewalInfo struct {
 	SuggestedWindowEnd   string `json:"suggestedWindowEnd,omitempty"`
 	ExplanationURL       string `json:"explanationURL,omitempty"`
 	RetryAfter           string `json:"retryAfter,omitempty"`
+}
+
+type ariCertIDResult struct {
+	CertID      string         `json:"certID"`
+	Certificate ariCertificate `json:"certificate,omitempty"`
+}
+
+type ariURLResult struct {
+	CertID         string `json:"certID"`
+	DirectoryURL   string `json:"directoryURL,omitempty"`
+	RenewalInfoURL string `json:"renewalInfoURL"`
 }
 
 type ariQueryResult struct {
@@ -68,6 +80,19 @@ func queryCertificateARI(ctx context.Context, cmd *cli.Command) error {
 	certPEM, err := os.ReadFile(certPath)
 	if err != nil {
 		return fmt.Errorf("error while reading the certificate %q: %w", certPath, err)
+	}
+
+	if cmd.Bool(flags.FlgPrintCertID) && cmd.Bool(flags.FlgPrintURL) {
+		return errors.New("cannot use --print-cert-id and --print-url together")
+	}
+
+	if cmd.Bool(flags.FlgPrintCertID) {
+		result, err := ari.BuildCertIDLocally(certPEM)
+		if err != nil {
+			return err
+		}
+
+		return writeCertificateCertID(cmd, result)
 	}
 
 	server := cmd.String(flags.FlgServer)
@@ -214,12 +239,31 @@ func writeCertificateARIJSON(result *ari.Result) error {
 	return json.NewEncoder(os.Stdout).Encode(payload)
 }
 
+func writeCertificateCertID(cmd *cli.Command, result *ari.Result) error {
+	if cmd.Bool(flags.FlgFormatJSON) {
+		return json.NewEncoder(os.Stdout).Encode(ariCertIDResult{
+			CertID: result.CertID,
+			Certificate: ariCertificate{
+				Name:     result.Certificate.Name,
+				Domains:  result.Certificate.Domains,
+				Serial:   result.Certificate.Serial,
+				Issuer:   result.Certificate.Issuer,
+				NotAfter: result.Certificate.NotAfter,
+			},
+		})
+	}
+
+	fmt.Println(result.CertID)
+
+	return nil
+}
+
 func writeCertificateARIURL(cmd *cli.Command, result *ari.Result) error {
 	if cmd.Bool(flags.FlgFormatJSON) {
-		return json.NewEncoder(os.Stdout).Encode(map[string]string{
-			"directoryURL":   result.DirectoryURL,
-			"renewalInfoURL": result.RenewalInfoURL,
-			"certID":         result.CertID,
+		return json.NewEncoder(os.Stdout).Encode(ariURLResult{
+			CertID:         result.CertID,
+			DirectoryURL:   result.DirectoryURL,
+			RenewalInfoURL: result.RenewalInfoURL,
 		})
 	}
 
