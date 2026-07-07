@@ -72,6 +72,15 @@ func queryCertificateARI(ctx context.Context, cmd *cli.Command) error {
 
 	server := cmd.String(flags.FlgServer)
 
+	if cmd.Bool(flags.FlgPrintURL) {
+		result, err := ari.BuildURLLocally(certPEM, server, cmd.String(flags.FlgRenewalInfo))
+		if err != nil {
+			return err
+		}
+
+		return writeCertificateARIURL(cmd, result)
+	}
+
 	log.Debug("Querying renewal information.",
 		slog.String("certificate", certPath),
 		slog.String("server", server),
@@ -92,14 +101,12 @@ func queryCertificateARI(ctx context.Context, cmd *cli.Command) error {
 		return ari.FormatError(err, "")
 	}
 
-	log.Info("Renewal information request URL.",
+	fmt.Fprintf(os.Stderr, "Renewal Info URL: %s\n", prepared.RenewalInfoURL)
+
+	log.Debug("Renewal information request URL.",
 		log.CertNameAttr(prepared.Certificate.Name),
 		slog.String("url", prepared.RenewalInfoURL),
 	)
-
-	if cmd.Bool(flags.FlgPrintURL) {
-		return writeCertificateARIURL(cmd, prepared)
-	}
 
 	result, err := ari.FetchRenewalInfo(ctx, prepared, queryOpts)
 	if err != nil {

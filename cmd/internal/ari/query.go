@@ -44,7 +44,7 @@ type QueryOptions struct {
 
 // Resolve loads the ACME directory and builds the renewal info request URL for a certificate.
 func Resolve(ctx context.Context, directoryURL string, certPEM []byte, opts QueryOptions) (*Result, error) {
-	cert, err := certcrypto.ParsePEMCertificate(certPEM)
+	cert, err := ParseCertificate(certPEM)
 	if err != nil {
 		return nil, fmt.Errorf("parse certificate: %w", err)
 	}

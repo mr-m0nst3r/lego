@@ -216,7 +216,13 @@ func CreateCertificatesARIFlags() []cli.Flag {
 			Category: categoryARI,
 			Name:     FlgPrintURL,
 			Sources:  cli.EnvVars(toEnvName(FlgPrintURL)),
-			Usage:    "Print the renewal info request URL and exit without querying the server.",
+			Usage:    "Compute and print the renewal info request URL locally without network access.",
+		},
+		&cli.StringFlag{
+			Category: categoryARI,
+			Name:     FlgRenewalInfo,
+			Sources:  cli.EnvVars(toEnvName(FlgRenewalInfo)),
+			Usage:    "Renewal info endpoint base URL. Used with --print-url when it cannot be inferred from --server.",
 		},
 	}
 
